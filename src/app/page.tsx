@@ -1,65 +1,103 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useApp } from "@/context/AppContext";
+import { PRESETS, findPreset } from "@/data/presets";
+import { PresetCard } from "@/components/PresetCard";
+import { PresetIconGlyph, PlusIcon } from "@/components/icons";
+import { DAYS_OF_WEEK, MONTHS, relativeDayLabel } from "@/lib/date";
+
+export default function HomePage() {
+  const { history, startPreset } = useApp();
+
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const todayLabel = `${DAYS_OF_WEEK[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+
+  const recent = [...history]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 4);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="nh-scroll flex-1 overflow-y-auto">
+      <div className="max-w-[980px] mx-auto w-full px-5 pt-5 pb-[100px] md:px-10 md:pt-[34px] md:pb-[44px]">
+        <div className="flex justify-between items-start mb-6" suppressHydrationWarning>
+          <div>
+            <div className="font-semibold text-[13px] text-[#8a8a97] tracking-[.2px]">
+              {todayLabel}
+            </div>
+            <div className="font-extrabold text-[27px] md:text-[30px] tracking-[-.8px] text-[#f4f2fb] mt-1">
+              {greeting}
+            </div>
+          </div>
+          <div className="w-11 h-11 rounded-[14px] border border-white/[.08] flex items-center justify-center font-bold text-[16px] text-[#c3b8fb] font-display bg-gradient-to-br from-[#2a2440] to-[#171322]">
+            N
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <div className="font-bold text-[15px] text-[#c9c6d6] mx-0.5 mb-[13px]">
+          Guided routines
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          {PRESETS.map((preset) => (
+            <PresetCard
+              key={preset.id}
+              preset={preset}
+              history={history}
+              onStart={startPreset}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
+
+        <Link
+          href="/build"
+          className="w-full mt-3.5 border border-dashed border-[rgba(139,123,247,.4)] bg-[rgba(139,123,247,.06)] hover:bg-[rgba(139,123,247,.12)] rounded-[18px] p-4 flex items-center justify-center gap-[9px] cursor-pointer text-[#c3b8fb] font-bold text-sm transition-colors"
+        >
+          <PlusIcon color="#c3b8fb" />
+          Build your own session
+        </Link>
+
+        <div className="flex items-center justify-between mt-7 mx-0.5 mb-[13px]">
+          <span className="font-bold text-[15px] text-[#c9c6d6]">Recent activity</span>
+          <Link
+            href="/history"
+            className="bg-transparent border-none cursor-pointer font-semibold text-[12.5px] text-[#8b7bf7]"
+          >
+            View all
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {recent.map((r, i) => {
+            const preset = findPreset(r.name);
+            const color = preset?.color ?? "#8b7bf7";
+            const rgb = preset?.rgb ?? "139,123,247";
+            const icon = preset?.icon ?? "dumbbell";
+            return (
+              <div
+                key={`${r.date}-${i}`}
+                className="flex items-center gap-[13px] bg-[#131219] border border-white/[.06] rounded-2xl px-4 py-[14px]"
+              >
+                <div
+                  className="w-[38px] h-[38px] rounded-[11px] flex-none flex items-center justify-center"
+                  style={{ background: `rgba(${rgb},.16)` }}
+                >
+                  <PresetIconGlyph icon={icon} color={color} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm text-[#e8e6f0]">{r.name}</div>
+                  <div className="font-medium text-xs text-[#7c7a89] mt-px">
+                    {relativeDayLabel(r.date)}
+                  </div>
+                </div>
+                <div className="font-semibold text-[13px] text-[#a7a3bb] font-display">
+                  {r.minutes} min
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
