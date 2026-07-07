@@ -47,10 +47,17 @@ import {
   setComboClipId,
 } from "@/voice/script";
 
-const { SECONDS_PER_REP, REST_SECONDS, PREP_SECONDS } = TIMING;
+const { SECONDS_PER_REP, COUNTDOWN_SECONDS } = TIMING;
 
 function randomIndex(length: number): number {
   return Math.floor(Math.random() * length);
+}
+
+function explainIds(seg: SessionSegment): string[] {
+  const ids = [nameClipId(seg.id)];
+  if (seg.sets > 1) ids.push(setComboClipId(seg.setNo, seg.sets));
+  ids.push(instructionClipId(seg.id));
+  return ids;
 }
 
 function buildSegments(plan: PlanItem[]): SessionSegment[] {
@@ -85,6 +92,7 @@ interface AppContextValue {
   adjustSets: (id: string, dir: 1 | -1) => void;
   startPreset: (preset: Preset) => void;
   startSession: () => void;
+  startCountdown: () => void;
   togglePause: () => void;
   skip: () => void;
   prevStretch: () => void;
@@ -197,15 +205,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const next: SessionState = {
       segs,
       i: 0,
-      phase: "prep",
-      timeLeft: PREP_SECONDS,
+      phase: "ready",
+      timeLeft: 0,
       rep: 0,
       paused: false,
       startedAt: Date.now(),
     };
     setSession(next);
     router.push("/session");
-    playVoice([INTRO_CLIP_ID]);
+    playVoice([INTRO_CLIP_ID, ...explainIds(segs[0])]);
     clearTimer();
     timerRef.current = setInterval(() => tick(), 1000);
   }
@@ -230,11 +238,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const seg = s.segs[s.i];
     const timeLeft = seg.type === "hold" ? seg.value : seg.value * SECONDS_PER_REP;
     const cueId = seg.type === "hold" ? holdCueClipId(seg.value) : repsCueClipId(seg.value);
-    const ids = [nameClipId(seg.id)];
-    if (seg.sets > 1) ids.push(setComboClipId(seg.setNo, seg.sets));
-    ids.push(instructionClipId(seg.id), cueId);
-    playVoice(ids);
+    // Don't interrupt: the final "1" from the prior countdown/hold may still
+    // be finishing playback, and should be allowed to complete naturally
+    // before this cue plays, rather than clashing with it.
+    playVoice([cueId], false);
     setSession({ ...s, phase: "work", timeLeft, rep: 0 });
+  }
+
+  function startCountdown() {
+    const s = sessionRef.current;
+    if (!s || s.phase !== "ready") return;
+    playVoice([numberClipId(COUNTDOWN_SECONDS)]);
+    setSession({ ...s, phase: "countdown", timeLeft: COUNTDOWN_SECONDS });
   }
 
   function afterWork() {
@@ -246,34 +261,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     const nextSeg = s.segs[nextIndex];
-    playVoice([
-      praiseClipId(randomIndex(PRAISE.length)),
-      REST_TRANSITION_CLIP_ID,
-      nameClipId(nextSeg.id),
-    ]);
-    setSession({ ...s, i: nextIndex, phase: "rest", timeLeft: REST_SECONDS });
+    // Don't interrupt: let the final countdown number from the segment that
+    // just ended finish playing before the praise/explanation starts.
+    playVoice(
+      [praiseClipId(randomIndex(PRAISE.length)), REST_TRANSITION_CLIP_ID, ...explainIds(nextSeg)],
+      false,
+    );
+    setSession({ ...s, i: nextIndex, phase: "ready", timeLeft: 0 });
   }
 
   function tick() {
     const s = sessionRef.current;
     if (!s || s.paused) return;
+    if (s.phase === "ready") return;
     const t = s.timeLeft - 1;
 
-    if (s.phase === "prep") {
+    if (s.phase === "countdown") {
       if (t <= 0) {
         beginWork();
         return;
       }
-      setSession({ ...s, timeLeft: t });
-      return;
-    }
-
-    if (s.phase === "rest") {
-      if (t <= 0) {
-        beginWork();
-        return;
-      }
-      if (t <= 3 && t > 0) playVoice([numberClipId(t)], false);
+      playVoice([numberClipId(t)], false);
       setSession({ ...s, timeLeft: t });
       return;
     }
@@ -300,7 +308,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   function togglePause() {
     const s = sessionRef.current;
-    if (!s) return;
+    if (!s || s.phase === "ready") return;
     const next = { ...s, paused: !s.paused };
     if (next.paused) voicePlayer.stop();
     setSession(next);
@@ -309,21 +317,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   function skip() {
     const s = sessionRef.current;
     if (!s) return;
-    if (s.phase === "prep") {
-      beginWork();
-      return;
-    }
     const nextIndex = s.i + 1;
     if (nextIndex >= s.segs.length) {
       finishSession();
       return;
     }
-    setSession({ ...s, i: nextIndex });
-    beginWork();
+    const nextSeg = s.segs[nextIndex];
+    playVoice(explainIds(nextSeg));
+    setSession({ ...s, i: nextIndex, phase: "ready", timeLeft: 0 });
   }
 
   function prevStretch() {
-    if (sessionRef.current) beginWork();
+    const s = sessionRef.current;
+    if (!s) return;
+    playVoice(explainIds(s.segs[s.i]));
+    setSession({ ...s, phase: "ready", timeLeft: 0, paused: false });
   }
 
   function quitSession() {
@@ -366,7 +374,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sets: s.segs.length,
       name: planNameValue,
     };
-    playVoice([SESSION_COMPLETE_CLIP_ID, doneClipId(doneIndex)]);
+    // Don't interrupt: let any trailing countdown number finish before the
+    // completion announcement starts.
+    playVoice([SESSION_COMPLETE_CLIP_ID, doneClipId(doneIndex)], false);
     setSession(null);
     setSummary(newSummary);
     setHistory([...historyRef.current, rec]);
@@ -400,6 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     adjustSets,
     startPreset,
     startSession,
+    startCountdown,
     togglePause,
     skip,
     prevStretch,

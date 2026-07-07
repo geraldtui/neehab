@@ -2,13 +2,17 @@ import type { HistoryEntry, PlanItem } from "@/types";
 import { keyOf, MONTHS } from "@/lib/date";
 
 const SECONDS_PER_REP = 3;
-const REST_SECONDS = 15;
-const PREP_SECONDS = 6;
+const COUNTDOWN_SECONDS = 3;
+// Segments now transition through an untimed "ready" screen the user
+// dismisses manually, so there's no fixed rest/prep duration to sum for a
+// duration estimate. This assumes a typical real-world pause for reading the
+// explanation and getting into position, for display purposes only.
+const ASSUMED_READY_SECONDS = 8;
 
 export const TIMING = {
   SECONDS_PER_REP,
-  REST_SECONDS,
-  PREP_SECONDS,
+  COUNTDOWN_SECONDS,
+  ASSUMED_READY_SECONDS,
 };
 
 export function estimateSeconds(plan: PlanItem[]): number {
@@ -19,7 +23,7 @@ export function estimateSeconds(plan: PlanItem[]): number {
     total += one * p.sets;
     segments += p.sets;
   });
-  return total + Math.max(0, segments - 1) * REST_SECONDS + PREP_SECONDS;
+  return total + segments * (ASSUMED_READY_SECONDS + COUNTDOWN_SECONDS);
 }
 
 export function streakOf(history: HistoryEntry[]): number {

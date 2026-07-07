@@ -5,14 +5,29 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TIMING } from "@/lib/history";
 import { ProgressRing, RING_CIRCUMFERENCE } from "@/components/ProgressRing";
-import { CloseIcon, VoiceIcon, PrevIcon, PauseIcon, SkipIcon } from "@/components/icons";
+import {
+  CloseIcon,
+  VoiceIcon,
+  PrevIcon,
+  PauseIcon,
+  SkipIcon,
+  PlayIcon,
+} from "@/components/icons";
 
-const { PREP_SECONDS, REST_SECONDS } = TIMING;
+const { COUNTDOWN_SECONDS } = TIMING;
 
 export default function SessionPage() {
   const router = useRouter();
-  const { session, voiceOn, togglePause, skip, prevStretch, quitSession, toggleVoice } =
-    useApp();
+  const {
+    session,
+    voiceOn,
+    startCountdown,
+    togglePause,
+    skip,
+    prevStretch,
+    quitSession,
+    toggleVoice,
+  } = useApp();
 
   // Only guard against landing here directly with no active session (e.g. a
   // hard refresh). Deliberately empty deps: this must run once at mount and
@@ -26,17 +41,15 @@ export default function SessionPage() {
   if (!session) return null;
 
   const seg = session.segs[session.i];
-  const isPrep = session.phase === "prep";
-  const isRest = session.phase === "rest";
+  const isReady = session.phase === "ready";
+  const isCountdown = session.phase === "countdown";
   const isWork = session.phase === "work";
 
   let frac = 0;
   if (isWork) {
     frac = seg.type === "hold" ? 1 - session.timeLeft / seg.value : session.rep / seg.value;
-  } else if (isPrep) {
-    frac = 1 - session.timeLeft / PREP_SECONDS;
-  } else {
-    frac = 1 - session.timeLeft / REST_SECONDS;
+  } else if (isCountdown) {
+    frac = 1 - session.timeLeft / COUNTDOWN_SECONDS;
   }
   const ringOffset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, frac)));
 
@@ -45,28 +58,25 @@ export default function SessionPage() {
     (session.i / session.segs.length) * 100 + (isWork ? frac * (100 / session.segs.length) : 0),
   );
 
-  const phaseLabel = isPrep
+  const phaseLabel = isReady
     ? "Get ready"
-    : isRest
-      ? "Rest"
+    : isCountdown
+      ? "Starting…"
       : seg.sets > 1
         ? `Set ${seg.setNo} of ${seg.sets}`
         : seg.type === "hold"
           ? "Hold"
           : "Reps";
-  const phaseColor = isRest ? "#2dd4bf" : isPrep ? "#f5a544" : "#9b7fd6";
-  const stretchName = isRest ? `Next: ${seg.name}` : seg.name;
-  const instruction = isPrep
-    ? "Move into position and settle your breathing."
-    : isRest
-      ? "Relax and breathe. Shake it out."
-      : seg.instruction;
+  const phaseColor = isReady || isCountdown ? "#f5a544" : "#9b7fd6";
 
   let bigValue: string;
   let bigUnit: string;
-  if (isPrep || isRest) {
+  if (isReady) {
+    bigValue = String(seg.value);
+    bigUnit = seg.type === "hold" ? "seconds to hold" : "target reps";
+  } else if (isCountdown) {
     bigValue = String(session.timeLeft);
-    bigUnit = isPrep ? "get ready" : "rest";
+    bigUnit = "get ready";
   } else if (seg.type === "hold") {
     bigValue = String(session.timeLeft);
     bigUnit = "seconds";
@@ -120,7 +130,7 @@ export default function SessionPage() {
           {phaseLabel}
         </div>
 
-        <ProgressRing offset={ringOffset} animate={!session.paused}>
+        <ProgressRing offset={ringOffset} animate={isWork && !session.paused}>
           <div className="font-bold text-[66px] md:text-[72px] text-[#f6f2ff] leading-none font-display">
             {bigValue}
           </div>
@@ -130,32 +140,50 @@ export default function SessionPage() {
         </ProgressRing>
 
         <div className="font-bold text-2xl text-[#f0eef7] mt-[34px] text-center">
-          {stretchName}
+          {seg.name}
         </div>
         <div className="font-medium text-[14.5px] leading-[1.55] text-[#8f899e] mt-2.5 text-center max-w-[340px]" style={{ textWrap: "pretty" }}>
-          {instruction}
+          {seg.instruction}
         </div>
       </div>
 
       <div className="px-10 pb-[calc(30px+env(safe-area-inset-bottom))] flex items-center justify-center gap-6">
-        <button
-          onClick={prevStretch}
-          aria-label="Restart current stretch"
-          className="w-14 h-14 rounded-full border border-white/[.1] bg-[rgba(20,15,30,.6)] flex items-center justify-center cursor-pointer"
-        >
-          <PrevIcon />
-        </button>
-        <button
-          onClick={togglePause}
-          aria-label={session.paused ? "Resume" : "Pause"}
-          className="w-20 h-20 rounded-full border-none flex items-center justify-center cursor-pointer"
-          style={{
-            background: "linear-gradient(135deg,#a394fb,#7b46e8)",
-            boxShadow: "0 14px 34px -6px rgba(123,70,232,.7)",
-          }}
-        >
-          <PauseIcon paused={session.paused} />
-        </button>
+        {!isReady && (
+          <button
+            onClick={prevStretch}
+            aria-label="Restart current stretch"
+            className="w-14 h-14 rounded-full border border-white/[.1] bg-[rgba(20,15,30,.6)] flex items-center justify-center cursor-pointer"
+          >
+            <PrevIcon />
+          </button>
+        )}
+
+        {isReady ? (
+          <button
+            onClick={startCountdown}
+            className="h-16 px-10 rounded-full border-none flex items-center justify-center gap-2.5 cursor-pointer font-bold text-base text-white"
+            style={{
+              background: "linear-gradient(135deg,#a394fb,#7b46e8)",
+              boxShadow: "0 14px 34px -6px rgba(123,70,232,.7)",
+            }}
+          >
+            <PlayIcon size={16} />
+            Start
+          </button>
+        ) : (
+          <button
+            onClick={togglePause}
+            aria-label={session.paused ? "Resume" : "Pause"}
+            className="w-20 h-20 rounded-full border-none flex items-center justify-center cursor-pointer"
+            style={{
+              background: "linear-gradient(135deg,#a394fb,#7b46e8)",
+              boxShadow: "0 14px 34px -6px rgba(123,70,232,.7)",
+            }}
+          >
+            <PauseIcon paused={session.paused} />
+          </button>
+        )}
+
         <button
           onClick={skip}
           aria-label="Skip to next stretch"

@@ -38,7 +38,7 @@ export interface SessionSegment {
   sets: number;
 }
 
-export type SessionPhase = "prep" | "work" | "rest";
+export type SessionPhase = "ready" | "countdown" | "work";
 
 export interface SessionState {
   segs: SessionSegment[];

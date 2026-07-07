@@ -18,6 +18,11 @@ class VoiceQueuePlayer {
   private queue: string[] = [];
   private current: HTMLAudioElement | null = null;
   private advanceTimer: ReturnType<typeof setTimeout> | null = null;
+  // Bumped on every stop()/interrupt. Lets async callbacks (ended/error/play
+  // rejection) from an audio element that has since been abandoned detect
+  // that they're stale and no-op, instead of scheduling a phantom advance()
+  // that would fire mid-playback of whatever plays next and overlap it.
+  private generation = 0;
 
   /**
    * Play a sequence of clip ids. When `interrupt` is true (the default for
@@ -39,6 +44,7 @@ class VoiceQueuePlayer {
   }
 
   stop() {
+    this.generation++;
     if (this.advanceTimer) {
       clearTimeout(this.advanceTimer);
       this.advanceTimer = null;
@@ -57,13 +63,18 @@ class VoiceQueuePlayer {
       this.current = null;
       return;
     }
+    const generation = this.generation;
+    const isStale = () => generation !== this.generation;
+
     const audio = new Audio(`${VOICE_BASE_PATH}/${id}.mp3`);
     this.current = audio;
     const next = () => {
+      if (isStale()) return;
       this.advanceTimer = setTimeout(() => this.advance(), GAP_MS);
     };
     audio.addEventListener("ended", next, { once: true });
     audio.addEventListener("error", () => {
+      if (isStale()) return;
       // Clip missing (e.g. voice files haven't been generated yet) — skip it
       // rather than breaking the rest of the session's guidance.
       if (process.env.NODE_ENV !== "production") {
@@ -71,7 +82,10 @@ class VoiceQueuePlayer {
       }
       next();
     }, { once: true });
-    audio.play().catch(next);
+    audio.play().catch(() => {
+      if (isStale()) return;
+      next();
+    });
   }
 }
 
