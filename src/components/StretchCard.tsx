@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import type { PlanItem, Stretch } from "@/types";
 import { CATEGORY_COLORS } from "@/data/stretches";
 import { CheckIcon, PlusIcon } from "@/components/icons";
+import { MovementFigure } from "@/components/MovementFigure";
 
 export function StretchCard({
   stretch,
@@ -25,9 +27,12 @@ export function StretchCard({
   const cat = CATEGORY_COLORS[stretch.target];
   const value = planItem ? planItem.value : stretch.def;
   const sets = planItem ? planItem.sets : 1;
+  const [hovered, setHovered] = useState(false);
 
   return (
     <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       className="rounded-[20px] p-4 self-start transition-colors border"
       style={{
         background: selected
@@ -36,6 +41,7 @@ export function StretchCard({
         borderColor: selected ? `rgba(${cat.rgb},.4)` : "rgba(255,255,255,.07)",
       }}
     >
+      {hovered && <MovementFigure stretchId={stretch.id} variant="compact" className="h-[150px] mb-[13px]" />}
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TIMING } from "@/lib/history";
 import { ProgressRing, RING_CIRCUMFERENCE } from "@/components/ProgressRing";
+import { MovementFigure } from "@/components/MovementFigure";
 import {
   CloseIcon,
   VoiceIcon,
@@ -130,21 +131,38 @@ export default function SessionPage() {
           {phaseLabel}
         </div>
 
-        <ProgressRing offset={ringOffset} animate={isWork && !session.paused}>
-          <div className="font-bold text-[66px] md:text-[72px] text-[#f6f2ff] leading-none font-display">
-            {bigValue}
+        {isReady ? (
+          <div className="w-full max-w-[420px]">
+            <MovementFigure stretchId={seg.id} variant="full" value={seg.value} sets={seg.sets} />
+            <div
+              className="font-medium text-[15px] leading-[1.65] text-[#a9a5b8] mt-4"
+              style={{ textWrap: "pretty" }}
+            >
+              {seg.instruction}
+            </div>
           </div>
-          <div className="font-semibold text-[13px] tracking-[.5px] text-[#9b93ac] mt-2">
-            {bigUnit}
-          </div>
-        </ProgressRing>
+        ) : (
+          <>
+            <ProgressRing offset={ringOffset} animate={isWork && !session.paused}>
+              <div className="font-bold text-[66px] md:text-[72px] text-[#f6f2ff] leading-none font-display">
+                {bigValue}
+              </div>
+              <div className="font-semibold text-[13px] tracking-[.5px] text-[#9b93ac] mt-2">
+                {bigUnit}
+              </div>
+            </ProgressRing>
 
-        <div className="font-bold text-2xl text-[#f0eef7] mt-[34px] text-center">
-          {seg.name}
-        </div>
-        <div className="font-medium text-[14.5px] leading-[1.55] text-[#8f899e] mt-2.5 text-center max-w-[340px]" style={{ textWrap: "pretty" }}>
-          {seg.instruction}
-        </div>
+            <div className="font-bold text-2xl text-[#f0eef7] mt-[34px] text-center">
+              {seg.name}
+            </div>
+            <div
+              className="font-medium text-[14.5px] leading-[1.55] text-[#8f899e] mt-2.5 text-center max-w-[340px]"
+              style={{ textWrap: "pretty" }}
+            >
+              {seg.instruction}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="px-10 pb-[calc(30px+env(safe-area-inset-bottom))] flex items-center justify-center gap-6">
