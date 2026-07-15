@@ -99,3 +99,304 @@ body {
 .nh-animate-fade-slow {
   animation: nh-fade 0.5s ease;
 }
+
+/* Movement figure animations — copied exactly from the original Neehab
+   prototype. Referenced by the inline SVG markup in src/illustrations/figures.ts. */
+@keyframes nh-fg {
+  0%,
+  12% {
+    opacity: 0.3;
+  }
+  42%,
+  58% {
+    opacity: 1;
+  }
+  88%,
+  100% {
+    opacity: 0.3;
+  }
+}
+@keyframes nh-arc2 {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  30%,
+  58% {
+    opacity: 0.7;
+  }
+  78%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes nh-slr {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(-38deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-qs {
+  0%,
+  12% {
+    transform: translateY(0);
+  }
+  42%,
+  58% {
+    transform: translateY(6px);
+  }
+  88%,
+  100% {
+    transform: translateY(0);
+  }
+}
+/* Heel Slides: a true two-bone rotation chain (thigh rotates at the hip,
+   shin+foot rotates at the knee, nested so the shin inherits the thigh's
+   motion) instead of interpolating the raw path points directly — point
+   interpolation shrinks/kicks the shin mid-transition since it doesn't
+   preserve segment length as the knee sweeps through a large angle. */
+@keyframes nh-hlt {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(-50deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-hls {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(153deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-ke {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(-78deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-su1 {
+  0%,
+  12% {
+    d: path("M336 208 L322 208 L293 166 L240 156");
+  }
+  42%,
+  58% {
+    d: path("M336 208 L322 208 L320 152 L314 104");
+  }
+  88%,
+  100% {
+    d: path("M336 208 L322 208 L293 166 L240 156");
+  }
+}
+@keyframes nh-su2 {
+  0%,
+  12% {
+    d: path("M240 156 L242 208 L244 252 L262 252");
+  }
+  42%,
+  58% {
+    d: path("M314 104 L312 160 L311 204 L327 206");
+  }
+  88%,
+  100% {
+    d: path("M240 156 L242 208 L244 252 L262 252");
+  }
+}
+@keyframes nh-su3 {
+  0%,
+  12% {
+    d: path("M240 156 L232 96");
+  }
+  42%,
+  58% {
+    d: path("M314 104 L306 44");
+  }
+  88%,
+  100% {
+    d: path("M240 156 L232 96");
+  }
+}
+@keyframes nh-su4 {
+  0%,
+  12% {
+    d: path("M236 110 L262 142");
+  }
+  42%,
+  58% {
+    d: path("M310 58 L336 90");
+  }
+  88%,
+  100% {
+    d: path("M236 110 L262 142");
+  }
+}
+@keyframes nh-su5 {
+  0%,
+  12% {
+    d: path("M293 166 L240 156");
+  }
+  42%,
+  58% {
+    d: path("M320 152 L314 104");
+  }
+  88%,
+  100% {
+    d: path("M293 166 L240 156");
+  }
+}
+@keyframes nh-suh {
+  0%,
+  12% {
+    transform: translate(0, 0);
+  }
+  42%,
+  58% {
+    transform: translate(74px, -52px);
+  }
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes nh-suk {
+  0%,
+  12% {
+    transform: translate(0, 0);
+  }
+  42%,
+  58% {
+    transform: translate(27px, -14px);
+  }
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes nh-br1 {
+  0%,
+  12% {
+    d: path("M92 240 L200 242");
+  }
+  42%,
+  58% {
+    d: path("M92 240 L196 192");
+  }
+  88%,
+  100% {
+    d: path("M92 240 L200 242");
+  }
+}
+@keyframes nh-br2 {
+  0%,
+  12% {
+    d: path("M200 242 L254 206");
+  }
+  42%,
+  58% {
+    d: path("M196 192 L254 206");
+  }
+  88%,
+  100% {
+    d: path("M200 242 L254 206");
+  }
+}
+@keyframes nh-br3 {
+  0%,
+  12% {
+    transform: translate(0, 0);
+  }
+  42%,
+  58% {
+    transform: translate(-4px, -50px);
+  }
+  88%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes nh-hs {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(17deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-cf {
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+  45%,
+  60% {
+    transform: rotate(4deg);
+  }
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-qt {
+  0%,
+  12% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(-14deg);
+  }
+  88%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nh-ws {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(2px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
